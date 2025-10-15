@@ -1,0 +1,65 @@
+# Python
+venv/
+env/
+ENV/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Environment variables
+.env
+.env.local
+.env.production
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Frontend build (if you switch to React later)
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.vite/
+
+# TypeScript files (unused for now)
+frontend/*.ts
+frontend/*.tsx
+frontend/package.json
+frontend/tsconfig*.json
+frontend/vite.config.ts
+
+# Optional: Uncomment if you don't want to commit large CSV files
+# Only commit if your repo allows large files or use Git LFS
+*.csv
+
+# Jupyter Notebooks (if you create any for analysis)
+.ipynb_checkpoints/
+*.ipynb
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+.cache/
+

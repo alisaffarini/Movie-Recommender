@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 AI Movie Recommender</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .chat-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e0e0e0;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-content {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.system {
+            text-align: center;
+        }
+
+        .message.system .message-content {
+            background: #e3f2fd;
+            color: #1976d2;
+            font-size: 14px;
+        }
+
+        .keywords-display {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .keyword-tag {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 8px;
+            border-radius: 12px;
+            margin: 2px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading-dots {
+            display: inline-block;
+        }
+
+        .loading-dots span {
+            animation: blink 1.4s infinite;
+            font-size: 20px;
+            margin: 0 2px;
+        }
+
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes blink {
+            0%, 80%, 100% { opacity: 0; }
+            40% { opacity: 1; }
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        #chatInput {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        #chatInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #sendButton {
+            padding: 14px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #sendButton:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #sendButton:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .recommendations-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafbfc;
+        }
+
+        .recommendations-section h2 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 22px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .movie-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .movie-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .movie-rank {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 32px;
+            font-weight: bold;
+            margin-right: 12px;
+            font-size: 14px;
+        }
+
+        .movie-header {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .movie-title {
+            flex: 1;
+        }
+
+        .movie-title h3 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .movie-year {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .movie-rating {
+            background: #ffd700;
+            color: #333;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-left: 12px;
+        }
+
+        .movie-genres {
+            margin-bottom: 12px;
+        }
+
+        .genre-tag {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
+
+        .movie-overview {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .movie-reason {
+            background: #f0f7ff;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            margin-bottom: 12px;
+            font-style: italic;
+            color: #444;
+            font-size: 14px;
+        }
+
+        .movie-meta {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.8;
+        }
+
+        .movie-meta strong {
+            color: #333;
+        }
+
+        .explanation-box {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 1px solid #667eea30;
+        }
+
+        .explanation-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .explanation-box p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .chat-section {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+                min-height: 50vh;
+            }
+
+            .recommendations-section {
+                min-height: 50vh;
+            }
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px 18px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 AI Movie Recommender</h1>
+            <p>Tell me what kind of movies you're in the mood for, and I'll find the perfect recommendations!</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Chat Section -->
+            <div class="chat-section">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message system">
+                        <div class="message-content">
+                            👋 Hi! I'm your movie recommendation assistant. Tell me about your movie preferences, favorite genres, themes, or even describe the mood you're looking for!
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-container">
+                    <div class="chat-input-wrapper">
+                        <input 
+                            type="text" 
+                            id="chatInput" 
+                            placeholder="e.g., I love sci-fi movies with time travel..." 
+                            autocomplete="off"
+                        >
+                        <button id="sendButton">Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommendations Section -->
+            <div class="recommendations-section" id="recommendationsSection">
+                <h2>🎥 Recommendations</h2>
+                <div class="empty-state">
+                    <div class="empty-state-icon">🍿</div>
+                    <p>Your personalized movie recommendations<br>will appear here!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000';
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        const recommendationsSection = document.getElementById('recommendationsSection');
+        
+        let conversationHistory = [];
+        let isLoading = false;
+
+        // Initialize
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !isLoading) {
+                sendMessage();
+            }
+        });
+
+        sendButton.addEventListener('click', () => {
+            if (!isLoading) {
+                sendMessage();
+            }
+        });
+
+        async function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Add user message to chat
+            addMessage('user', message);
+            chatInput.value = '';
+            
+            // Update conversation history
+            conversationHistory.push({
+                role: 'user',
+                content: message
+            });
+
+            // Show loading
+            setLoading(true);
+            const loadingId = addLoadingMessage();
+
+            try {
+                // Call API
+                const response = await fetch(`${API_BASE_URL}/api/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        conversation_history: conversationHistory
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                // Remove loading message
+                removeMessage(loadingId);
+
+                // Display results
+                displayRecommendations(data);
+                
+                // Add assistant response to chat
+                const assistantMessage = `Found ${data.recommendations.length} great movies for you! Check the recommendations panel →`;
+                addMessage('assistant', assistantMessage, data.extracted_keywords);
+
+                // Update conversation history
+                conversationHistory.push({
+                    role: 'assistant',
+                    content: assistantMessage
+                });
+
+            } catch (error) {
+                console.error('Error:', error);
+                removeMessage(loadingId);
+                addErrorMessage('Sorry, something went wrong. Make sure the backend server is running on port 8000.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function addMessage(type, content, keywords = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            let html = `<div class="message-content">${escapeHtml(content)}`;
+            
+            if (keywords && keywords.length > 0) {
+                html += '<div class="keywords-display">Keywords: ';
+                keywords.forEach(keyword => {
+                    html += `<span class="keyword-tag">${escapeHtml(keyword)}</span>`;
+                });
+                html += '</div>';
+            }
+            
+            html += '</div>';
+            messageDiv.innerHTML = html;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            return messageDiv;
+        }
+
+        function addLoadingMessage() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading';
+            loadingDiv.id = 'loading-' + Date.now();
+            loadingDiv.innerHTML = `
+                <div class="loading-dots">
+                    <span>●</span>
+                    <span>●</span>
+                    <span>●</span>
+                </div>
+                <p style="margin-top: 10px; color: #666;">Analyzing your preferences and finding the perfect movies...</p>
+            `;
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return loadingDiv.id;
+        }
+
+        function removeMessage(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.remove();
+            }
+        }
+
+        function addErrorMessage(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            chatMessages.appendChild(errorDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function displayRecommendations(data) {
+            let html = '<h2>🎥 Your Recommendations</h2>';
+            
+            // Add explanation if available
+            if (data.explanation) {
+                html += `
+                    <div class="explanation-box">
+                        <h3>Why These Movies?</h3>
+                        <p>${escapeHtml(data.explanation)}</p>
+                    </div>
+                `;
+            }
+
+            // Add movie cards
+            data.recommendations.forEach(movie => {
+                html += createMovieCard(movie);
+            });
+
+            recommendationsSection.innerHTML = html;
+            recommendationsSection.scrollTop = 0;
+        }
+
+        function createMovieCard(movie) {
+            const genres = movie.genres.map(g => `<span class="genre-tag">${escapeHtml(g)}</span>`).join('');
+            const cast = movie.cast.slice(0, 3).join(', ');
+            
+            return `
+                <div class="movie-card">
+                    <div class="movie-header">
+                        <span class="movie-rank">${movie.rank}</span>
+                        <div class="movie-title">
+                            <h3>${escapeHtml(movie.title)}</h3>
+                            <span class="movie-year">${escapeHtml(movie.year || 'N/A')}</span>
+                        </div>
+                        <div class="movie-rating">⭐ ${movie.rating.toFixed(1)}</div>
+                    </div>
+                    
+                    <div class="movie-genres">${genres}</div>
+                    
+                    ${movie.reason ? `<div class="movie-reason">💡 ${escapeHtml(movie.reason)}</div>` : ''}
+                    
+                    <div class="movie-overview">${escapeHtml(movie.overview)}</div>
+                    
+                    <div class="movie-meta">
+                        ${movie.director ? `<div><strong>Director:</strong> ${escapeHtml(movie.director)}</div>` : ''}
+                        ${cast ? `<div><strong>Cast:</strong> ${escapeHtml(cast)}</div>` : ''}
+                        <div><strong>Votes:</strong> ${movie.vote_count.toLocaleString()}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setLoading(loading) {
+            isLoading = loading;
+            sendButton.disabled = loading;
+            chatInput.disabled = loading;
+            sendButton.textContent = loading ? 'Loading...' : 'Send';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Check if backend is running on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    console.log('✅ Backend connected successfully');
+                } else {
+                    console.warn('⚠️ Backend returned an error');
+                }
+            } catch (error) {
+                console.error('❌ Cannot connect to backend. Make sure it\'s running on port 8000');
+                addErrorMessage('⚠️ Backend is not running. Please start the backend server first (cd backend && uvicorn main:app --reload)');
+            }
+        });
+    </script>
+</body>
+</html>
+
+
